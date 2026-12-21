@@ -606,6 +606,9 @@ window.hideAuthForms = function() {
     alert("Erreur de déconnexion : " + error.message);
   }
 };
+    if (typeof window.loadSavedProducts === "function") {
+    window.loadSavedProducts();
+    }
   console.log("Écoute Firestore prête :", typeof window.listenToProducts);
 
   console.log("Firebase HadaHada connecté !");
