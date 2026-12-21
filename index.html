@@ -414,9 +414,13 @@ window.loginWithGoogle = async function() {
   }
 };
   getRedirectResult(auth)
-  .then(result => {
+  .then(async (result) => {
     if (result && result.user) {
-      console.log("Connexion Google réussie !");
+      console.log("Connexion Google réussie :", result.user);
+
+      await result.user.reload();
+
+      window.openPage("profil");
     }
   })
   .catch(error => {
