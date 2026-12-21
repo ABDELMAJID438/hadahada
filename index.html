@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HadaHada</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="HadaHada_logo.png">
 
   <style>
     * {
@@ -2025,5 +2028,14 @@ async function saveProduct(images) {
   reader.readAsDataURL(file);
 };
     </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js")
+      .then(() => console.log("HadaHada est prêt !"))
+      .catch(error => console.log("Erreur :", error));
+  });
+}
+  </script>
 </body>
 </html>
