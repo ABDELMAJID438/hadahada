@@ -1721,25 +1721,31 @@ overlay.appendChild(card);
 document.body.appendChild(overlay);
     }
 
-    function previewProductPhotos() {
+    let selectedProductPhotos = [];
+
+function previewProductPhotos() {
   const input = document.getElementById("productPhoto");
   const preview = document.getElementById("photoPreview");
 
-  preview.innerHTML = "";
+  const newFiles = Array.from(input.files);
 
-  const files = Array.from(input.files);
-
-  if (files.length > 5) {
-    alert("Tu peux ajouter 5 photos maximum.");
+  if (selectedProductPhotos.length + newFiles.length > 3) {
+    alert("Tu peux ajouter 3 photos maximum.");
     input.value = "";
     return;
   }
 
-  files.forEach(file => {
+  selectedProductPhotos.push(...newFiles);
+
+  input.value = "";
+  preview.innerHTML = "";
+
+  selectedProductPhotos.forEach((file, index) => {
+    const container = document.createElement("div");
+    container.style.cssText = "position:relative;";
+
     const img = document.createElement("img");
-
     img.src = URL.createObjectURL(file);
-
     img.style.cssText = `
       width:90px;
       height:90px;
@@ -1749,7 +1755,28 @@ document.body.appendChild(overlay);
       border:1px solid #ff7a00;
     `;
 
-    preview.appendChild(img);
+    const remove = document.createElement("button");
+    remove.textContent = "✕";
+    remove.style.cssText = `
+      position:absolute;
+      top:-8px;
+      right:-8px;
+      background:#ff7a00;
+      color:white;
+      border:0;
+      border-radius:50%;
+      width:25px;
+      height:25px;
+    `;
+
+    remove.onclick = () => {
+      selectedProductPhotos.splice(index, 1);
+      previewProductPhotos();
+    };
+
+    container.appendChild(img);
+    container.appendChild(remove);
+    preview.appendChild(container);
   });
     }
 
@@ -1829,6 +1856,7 @@ function compressImage(file) {
 }
 
 
+
 function publishProduct() {
   const name = document.getElementById("productName").value.trim();
   const price = document.getElementById("productPrice").value;
@@ -1837,79 +1865,77 @@ function publishProduct() {
   const description = document.getElementById("productDescription").value.trim();
   const phone = document.getElementById("productPhone").value.trim();
 
-  const files = Array.from(
-    document.getElementById("productPhoto").files
-  );
+  const files = selectedProductPhotos;
 
   if (!name || !price || !category || !city || files.length === 0) {
     alert("Remplis tous les champs et ajoute au moins une photo.");
     return;
   }
 
-  if (files.length > 5) {
-    alert("Tu peux ajouter 5 photos maximum.");
+  if (files.length > 3) {
+    alert("Tu peux ajouter 3 photos maximum.");
     return;
   }
-  
 
   Promise.all(files.map(file => compressImage(file)))
-  .then(images => {
-    saveProduct(images);
-  })
-  .catch(error => {
-    alert("Erreur pendant la compression des photos.");
-  });
-    
-  
-async function saveProduct(images) {
-  const newProduct = {
-    name: name,
-    price: Number(price),
-    category: category,
-    city: city,
-    description: description,
-    phone: phone,
-    image: images[0],
-    images: images,
-    isMine: true
-  };
+    .then(images => {
+      saveProduct(images);
+    })
+    .catch(error => {
+      console.error("Erreur compression :", error);
+      alert("Erreur pendant la compression des photos.");
+    });
 
-  try {
-    // Enregistrement dans Firestore
-    const productId = await window.saveProductToFirestore(newProduct);
+  async function saveProduct(images) {
+    const newProduct = {
+      name: name,
+      price: Number(price),
+      category: category,
+      city: city,
+      description: description,
+      phone: phone,
+      image: images[0],
+      images: images,
+      isMine: true
+    };
 
-    newProduct.id = productId;
+    try {
+      const productId = await window.saveProductToFirestore(newProduct);
+      newProduct.id = productId;
 
-    // Copie locale sur le téléphone
-    const savedProducts =
-      JSON.parse(localStorage.getItem("products2CD")) || [];
+      const savedProducts =
+        JSON.parse(localStorage.getItem("products2CD")) || [];
 
-    savedProducts.unshift(newProduct);
+      savedProducts.unshift(newProduct);
 
-    localStorage.setItem(
-      "products2CD",
-      JSON.stringify(savedProducts)
-    );
+      localStorage.setItem(
+        "products2CD",
+        JSON.stringify(savedProducts)
+      );
 
-    alert("Annonce publiée avec succès sur HadaHada !");
+      alert("Annonce publiée avec succès sur HadaHada !");
 
-    document.getElementById("productName").value = "";
-    document.getElementById("productPrice").value = "";
-    document.getElementById("productCategory").value = "";
-    document.getElementById("productCity").value = "";
-    document.getElementById("productDescription").value = "";
-    document.getElementById("productPhone").value = "";
-    document.getElementById("productPhoto").value = "";
+      document.getElementById("productName").value = "";
+      document.getElementById("productPrice").value = "";
+      document.getElementById("productCategory").value = "";
+      document.getElementById("productCity").value = "";
+      document.getElementById("productDescription").value = "";
+      document.getElementById("productPhone").value = "";
+      document.getElementById("productPhoto").value = "";
 
-    openPage("accueil");
-    loadSavedProducts();
+      selectedProductPhotos = [];
+      document.getElementById("photoPreview").innerHTML = "";
 
-  } catch (error) {
-    console.error("Erreur publication :", error);
-    alert("Erreur pendant la publication : " + error.message);
+      openPage("accueil");
+      loadSavedProducts();
+
+    } catch (error) {
+      console.error("Erreur publication :", error);
+      alert("Erreur pendant la publication : " + error.message);
+    }
   }
 }
-    }
+
 
     function filterCategory(category) {
   const products = document.querySelectorAll(".product");
