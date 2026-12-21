@@ -369,6 +369,9 @@ header {
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
   import {
   getAuth,
+  GoogleAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
   createUserWithEmailAndPassword,
   updateProfile,
   signInWithEmailAndPassword,
@@ -401,6 +404,25 @@ header {
   const app = initializeApp(firebaseConfig);
 
   const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+window.loginWithGoogle = async function() {
+  try {
+    await signInWithRedirect(auth, googleProvider);
+  } catch (error) {
+    alert("Erreur Google : " + error.message);
+  }
+};
+  getRedirectResult(auth)
+  .then(result => {
+    if (result && result.user) {
+      console.log("Connexion Google réussie !");
+    }
+  })
+  .catch(error => {
+    console.error("Erreur retour Google :", error);
+    alert("Erreur Google : " + error.message);
+  });
 const db = getFirestore(app);
 
 window.auth = auth;
@@ -542,14 +564,13 @@ window.loginUser = async function() {
   
 document.addEventListener("DOMContentLoaded", function() {
 
-  
-onAuthStateChanged(auth, function(user) {
-
+  onAuthStateChanged(auth, function(user) {
   const authSection = document.getElementById("authSection");
   const registerForm = document.getElementById("registerForm");
   const loginForm = document.getElementById("loginForm");
   const logoutBtn = document.getElementById("logoutBtn");
   const profileCard = document.getElementById("profileCard");
+  const profilePhoto = document.getElementById("profilePhoto");
 
   if (user) {
     profileCard.style.display = "block";
@@ -562,6 +583,9 @@ onAuthStateChanged(auth, function(user) {
     document.getElementById("profileName").textContent =
       user.displayName || "Utilisateur HadaHada";
 
+    profilePhoto.src = user.photoURL ||
+      "https://ui-avatars.com/api/?name=User&background=ff7a00&color=fff&size=200";
+
     document.getElementById("profileCity").textContent =
       "Membre HadaHada";
 
@@ -573,9 +597,7 @@ onAuthStateChanged(auth, function(user) {
     registerForm.style.display = "none";
     loginForm.style.display = "block";
   }
-
 });
-
 
 });
 
@@ -888,7 +910,6 @@ window.hideAuthForms = function() {
   </button>
 </div>
 
-<!-- FORMULAIRE DE CONNEXION -->
 <div id="loginForm" style="display:none; background:#252525; padding:20px; border-radius:15px; margin-bottom:20px;">
 
   <h3>Se connecter</h3>
@@ -901,15 +922,24 @@ window.hideAuthForms = function() {
     Connexion
   </button>
 
+  <div style="text-align:center; color:#aaa; margin:18px 0;">OU</div>
+
+  <button onclick="loginWithGoogle()" style="width:100%; padding:14px; background:white; color:#222; border:0; border-radius:10px; font-weight:bold;">
+    🌐 Continuer avec Google
+  </button>
+
   <button onclick="hideAuthForms()" style="width:100%; padding:12px; margin-top:10px; background:#444; color:white; border:0; border-radius:10px;">
     Annuler
   </button>
 </div>
 
+<!-- FORMULAIRE DE CONNEXION -->
+<div id="profileCard" style="text-align:center; background:#252525; padding:25px; border-radius:15px;">
 
-  <div id="profileCard" style="text-align:center; background:#252525; padding:25px; border-radius:15px;">
-
-    <div style="font-size:60px;">👤</div>
+  <img id="profilePhoto"
+  src="https://ui-avatars.com/api/?name=User&background=ff7a00&color=fff&size=200"
+  style="width:100px;height:100px;border-radius:50%;
+  object-fit:cover;border:3px solid #ff7a00;margin-bottom:15px;">
 
     <h3 id="profileName">Mon nom</h3>
 
@@ -1293,6 +1323,10 @@ if (!user) {
 
 document.getElementById("profileName").textContent =
   user.displayName || "Utilisateur HadaHada";
+  const profilePhoto = document.getElementById("profilePhoto");
+
+profilePhoto.src = user.photoURL ||
+  "https://ui-avatars.com/api/?name=User&background=ff7a00&color=fff&size=200";
 
   const products =
     JSON.parse(localStorage.getItem("products2CD")) || [];
